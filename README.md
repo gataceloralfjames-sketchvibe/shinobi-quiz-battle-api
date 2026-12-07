@@ -46,9 +46,24 @@ npm run dev
 | DB_NAME | your_game_slug | Database name: your game slug, with underscores |
 | DB_USER | postgres | Database user |
 | DB_PASSWORD | (your own) | Database password. Never commit this. |
+| DATABASE_URL | (hosted URL) | Optional PostgreSQL connection string; when set, the five `DB_*` connection fields are not required. |
+| DB_SSL | false | Set to `true` to require TLS for PostgreSQL connections. |
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
 | JWT_SECRET | (64 random characters) | Signs login tokens. Keep this secret and never commit it. |
 | JWT_EXPIRES_IN | 1h | Login-token lifetime. |
+| CORS_ORIGINS | http://localhost:5173 | Comma-separated list of exact browser origins allowed by CORS. Requests without an Origin header are still accepted. |
+
+## Tests
+
+Run `npm test` for unit and HTTP tests, or `npm run test:coverage` to produce line coverage in the terminal and `coverage/`. The Jest global setup creates and rebuilds the isolated `<DB_NAME>_test` database before each run; it uses the `_test` database derived from `DATABASE_URL` when that setting is used. It never uses the development database. The HTTP tests run through Express with Supertest and verify that configured CORS origins are allowed while unlisted origins receive no CORS permission.
+
+The test suite follows a test pyramid: keep most rules in fast unit tests, use HTTP tests for module behavior across middleware/controllers/services/repositories, and reserve full Postman runs for a small number of end-to-end flows.
+
+## Render deployment
+
+The Render Blueprint uses `DATABASE_URL`; the five `DB_*` connection fields are not needed when that URL is present. If the PostgreSQL provider requires TLS, set `DB_SSL=true`. Set `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` in the Render dashboard when prompted; these values are not stored in `render.yaml`.
+
+Render starts the service with `npm run start:render`, which runs migrations, creates the initial ADMIN only when its credentials are configured, and then starts the API. It does not run seeders, so demo accounts and passwords are never installed on the server.
 
 ## Endpoints (Hub Contract v1.2)
 
