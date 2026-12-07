@@ -16,10 +16,11 @@ async function currentUser(req, res, next) {
     return next();
   }
 
-  const [scheme, value] = header.split(' ');
-  if (scheme !== 'Bearer' || !value) {
+  const match = /^Bearer ([^\s]+)$/.exec(header);
+  if (!match) {
     throw unauthorized('Send the header as: Authorization: Bearer <token>.', 'INVALID_TOKEN');
   }
+  const value = match[1];
 
   let payload;
   try {
@@ -35,7 +36,11 @@ async function currentUser(req, res, next) {
   if (!account) throw unauthorized('This account no longer exists.', 'INVALID_TOKEN');
 
   req.account = account;                 // the full account, for GET /auth/me
-  req.user = { user_id: account.user_id, school_id: account.school_id, role: account.role };
+  req.user = {
+    user_id: account.user_id,
+    school_id: account.school_id,
+    role: account.role.toUpperCase(),
+  };
   return next();
 }
 
