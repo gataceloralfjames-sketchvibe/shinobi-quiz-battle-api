@@ -52,6 +52,9 @@ RewardRound.belongsTo(Player, { foreignKey: 'playerId' });
 RewardRound.hasMany(RewardObject, { foreignKey: 'rewardRoundId' });
 RewardObject.belongsTo(RewardRound, { foreignKey: 'rewardRoundId' });
 
+Answer.hasOne(RewardRound, { foreignKey: 'answerId' });
+RewardRound.belongsTo(Answer, { foreignKey: 'answerId' });
+
 module.exports = {
   sequelize,
   Sequelize,

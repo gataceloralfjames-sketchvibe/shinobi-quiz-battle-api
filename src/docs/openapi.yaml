@@ -21,6 +21,8 @@ tags:
     description: The endpoints every game provides to the Library Game Hub
   - name: Accounts
   - name: Question bank
+  - name: Gameplay
+    description: Session progression, answers, Chakra scoring, rewards, and leaderboard
 components:
   securitySchemes:
     bearerAuth:
@@ -196,6 +198,49 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Question"
+    GameChoice:
+      type: object
+      required: [id, text]
+      properties:
+        id:
+          type: integer
+          description: Zero-based choice index submitted as choice_id
+        text:
+          type: string
+    CurrentGameQuestion:
+      type: object
+      required: [id, text, choices]
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        type:
+          type: string
+        timeLimit:
+          type: integer
+        position:
+          type: integer
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/GameChoice"
+    LeaderboardPlayer:
+      type: object
+      required: [nickname, chakra, rank, ninja_rank]
+      properties:
+        nickname:
+          type: string
+        avatar:
+          type: string
+        chakra:
+          type: integer
+        rank:
+          type: integer
+          description: Competition rank; ties share ranks (1, 2, 2, 4)
+        ninja_rank:
+          type: string
+          enum: [Kage, Jonin, Chunin, Genin]
 paths:
   /health:
     get:
@@ -245,18 +290,279 @@ paths:
       parameters:
         - name: since
           in: query
-          description: Only games that ended after this date and time
+          description: Only games that ended strictly after this date and time; X-Hub-Key is still required
           schema:
             type: string
             format: date-time
       responses:
         "200":
           description: The finished games
-          oldest first: null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [game, developer, generated_at, results]
+                properties:
+                  game:
+                    type: string
+                  developer:
+                    type: string
+                  generated_at:
+                    type: string
+                    format: date-time
+                  results:
+                    type: array
+                    description: Finished games; completed means the player answered every question at least once.
+                    items:
+                      type: object
+                      properties:
+                        session_code:
+                          type: string
+                        started_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        ended_at:
+                          type: string
+                          format: date-time
+                        players:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              school_id:
+                                type: string
+                              nickname:
+                                type: string
+                              score:
+                                type: integer
+                              completed:
+                                type: boolean
+                        podium:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              rank:
+                                type: integer
+                              school_id:
+                                type: string
+                              nickname:
+                                type: string
+                              score:
+                                type: integer
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           description: The X-Hub-Key header is missing or wrong
+  /sessions/{code}:
+    patch:
+      tags: [Gameplay]
+      summary: Start or close a game, or advance exactly one question
+      description: >
+        Send exactly one field. status RUNNING starts at position 1 and sets question_started_at.
+        current_position must be the immediate next position; skipped/repeated positions return
+        NOT_NEXT_QUESTION and advancing after the last question returns NO_MORE_QUESTIONS.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Z0-9]{6}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [status]
+                  properties:
+                    status:
+                      type: string
+                      enum: [RUNNING, CLOSED]
+                - type: object
+                  required: [current_position]
+                  properties:
+                    current_position:
+                      type: integer
+                      minimum: 1
+      responses:
+        "200":
+          description: The updated session
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /sessions/{code}/question:
+    get:
+      tags: [Gameplay]
+      summary: Get the current question without its answer key
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Z0-9]{6}$"
+      responses:
+        "200":
+          description: Current question and choice text; choice objects never contain isCorrect
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentGameQuestion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /sessions/{code}/answers:
+    post:
+      tags: [Gameplay]
+      summary: Submit one answer for the current question
+      description: >
+        Accepts only question_id and choice_id (the zero-based choice index). After authentication
+        and route validation, the service checks RUNNING status, the caller's seat, current question,
+        choice membership, then duplicates, in that order. Correct answers open a five-second reward window.
+        Correct base points are floor(100 × max(0, 1 − elapsed_ms / (question.timeLimit × 1000)));
+        incorrect answers earn 0. Answer insertion and Chakra increment share one transaction.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Z0-9]{6}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question_id, choice_id]
+              additionalProperties: false
+              properties:
+                question_id:
+                  type: integer
+                  minimum: 1
+                choice_id:
+                  type: integer
+                  minimum: 0
+      responses:
+        "201":
+          description: Answer result, awarded base Chakra, and optional reward window
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /sessions/{code}/reward-rounds/{rewardRoundId}/claim:
+    post:
+      tags: [Gameplay]
+      summary: Claim an object during a reward window
+      description: >
+        The correct-answer response returns the shuffled server-generated objects for this round.
+        Submit one returned object_id; Balloon gives +10 Chakra, Chest +25, and Bomb -10.
+        A claim after five seconds is recorded as 0 Chakra.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Z0-9]{6}$"
+        - name: rewardRoundId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object_id]
+              additionalProperties: false
+              properties:
+                object_id:
+                  type: integer
+                  minimum: 1
+      responses:
+        "200":
+          description: Server-calculated reward and resulting Chakra
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /sessions/{code}/leaderboard:
+    get:
+      tags: [Gameplay]
+      summary: List players by Chakra with tie-aware ranks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Z0-9]{6}$"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          description: Chakra-descending leaderboard; ranks use competition ranking and map to Ninja Ranks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardPlayer"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /auth/register:
     post:
       tags:

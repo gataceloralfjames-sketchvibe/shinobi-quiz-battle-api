@@ -9,7 +9,7 @@ async function createSession({ hostId, questionSetId, joinCode, timeLimit }) {
     questionSetId,
     joinCode,
     timeLimit,
-    status: 'waiting',
+    status: 'WAITING',
   });
 }
 
@@ -24,13 +24,25 @@ async function findByJoinCode(joinCode) {
 async function startSession(sessionId) {
   const session = await GameSession.findByPk(sessionId);
   if (!session) return null;
-  return session.update({ status: 'active', startTime: new Date() });
+  const now = new Date();
+  return session.update({
+    status: 'RUNNING',
+    startTime: now,
+    currentPosition: 1,
+    questionStartedAt: now,
+  });
 }
 
 async function endSession(sessionId) {
   const session = await GameSession.findByPk(sessionId);
   if (!session) return null;
-  return session.update({ status: 'finished', endTime: new Date() });
+  return session.update({ status: 'CLOSED', endTime: new Date() });
+}
+
+async function updateCurrentPosition(sessionId, currentPosition) {
+  const session = await GameSession.findByPk(sessionId);
+  if (!session) return null;
+  return session.update({ currentPosition, questionStartedAt: new Date() });
 }
 
 // ---------- Player ----------
@@ -63,6 +75,7 @@ module.exports = {
   findByJoinCode,
   startSession,
   endSession,
+  updateCurrentPosition,
   addPlayer,
   findPlayer,
   listPlayers,

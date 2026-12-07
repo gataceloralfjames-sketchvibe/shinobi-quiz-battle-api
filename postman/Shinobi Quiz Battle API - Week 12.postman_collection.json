@@ -52,6 +52,10 @@
     {
       "key": "coverPath",
       "value": ""
+    },
+    {
+      "key": "hubKey",
+      "value": "dev-hub-key"
     }
   ],
   "item": [
@@ -2166,6 +2170,582 @@
               }
             ],
             "url": "{{baseUrl}}/sessions/418263/players?sort=nickname%3BDROP"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Play a whole game",
+      "item": [
+        {
+          "name": "Create a gameplay question set",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"gameQuestionSetId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Gameplay Run\",\n  \"subject\": \"Gameplay verification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets"
+          }
+        },
+        {
+          "name": "Add question one",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Choose the correct answer for question one.\",\n  \"choices\": [\n    { \"text\": \"Correct\", \"isCorrect\": true },\n    { \"text\": \"Incorrect\", \"isCorrect\": false }\n  ],\n  \"timeLimit\": 3600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets/{{gameQuestionSetId}}/questions"
+          }
+        },
+        {
+          "name": "Add question two",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Choose the correct answer for question two.\",\n  \"choices\": [\n    { \"text\": \"Incorrect\", \"isCorrect\": false },\n    { \"text\": \"Correct\", \"isCorrect\": true }\n  ],\n  \"timeLimit\": 3600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/question-sets/{{gameQuestionSetId}}/questions"
+          }
+        },
+        {
+          "name": "Create game session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"gameCode\", pm.response.json().joinCode);",
+                  "pm.collectionVariables.set(\"gameStartedAt\", new Date().toISOString());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questionSetId\": {{gameQuestionSetId}},\n  \"timeLimit\": 600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions"
+          }
+        },
+        {
+          "name": "Join game as player",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"WholeGamePlayer\",\n  \"avatar\": \"naruto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{gameCode}}/players"
+          }
+        },
+        {
+          "name": "Start game at question one",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and position one\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().current_position).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RUNNING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{gameCode}}"
+          }
+        },
+        {
+          "name": "Read question one without answer key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no answer key\", function () { const q = pm.response.json(); pm.response.to.have.status(200); pm.expect(q.choices[0].id).to.eql(0); pm.expect(q.choices[0]).not.to.have.property(\"isCorrect\"); pm.collectionVariables.set(\"gameQuestionIdOne\", q.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/{{gameCode}}/question"
+          }
+        },
+        {
+          "name": "Answer question one correctly",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201 and reward window\", function () { const a = pm.response.json(); pm.response.to.have.status(201); pm.expect(a.is_correct).to.eql(true); pm.expect(a.reward_round).to.have.property(\"id\"); const o = a.reward_round.objects.find(function (item) { return item.object_type === \"balloon\"; }); pm.expect(o).to.exist; pm.collectionVariables.set(\"gameRewardOne\", a.reward_round.id); pm.collectionVariables.set(\"gameRewardOneObject\", o.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question_id\": {{gameQuestionIdOne}},\n  \"choice_id\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{gameCode}}/answers"
+          }
+        },
+        {
+          "name": "Claim question one reward",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reward is server-calculated\", function () { const r = pm.response.json(); pm.response.to.have.status(200); pm.expect(r.object_type).to.eql(\"balloon\"); pm.expect(r.chakra_change).to.be.oneOf([0, 10]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"object_id\": {{gameRewardOneObject}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{gameCode}}/reward-rounds/{{gameRewardOne}}/claim"
+          }
+        },
+        {
+          "name": "Advance to question two",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 at position two\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().current_position).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_position\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{gameCode}}"
+          }
+        },
+        {
+          "name": "Read question two",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no answer key\", function () { const q = pm.response.json(); pm.response.to.have.status(200); pm.expect(q.choices[1]).not.to.have.property(\"isCorrect\"); pm.collectionVariables.set(\"gameQuestionIdTwo\", q.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/{{gameCode}}/question"
+          }
+        },
+        {
+          "name": "Answer question two correctly",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201 and reward window\", function () { const a = pm.response.json(); pm.response.to.have.status(201); pm.expect(a.is_correct).to.eql(true); pm.expect(a.reward_round).to.have.property(\"id\"); const o = a.reward_round.objects.find(function (item) { return item.object_type === \"chest\"; }); pm.expect(o).to.exist; pm.collectionVariables.set(\"gameRewardTwo\", a.reward_round.id); pm.collectionVariables.set(\"gameRewardTwoObject\", o.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question_id\": {{gameQuestionIdTwo}},\n  \"choice_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{gameCode}}/answers"
+          }
+        },
+        {
+          "name": "Claim question two reward",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reward is server-calculated\", function () { const r = pm.response.json(); pm.response.to.have.status(200); pm.expect(r.object_type).to.eql(\"chest\"); pm.expect(r.chakra_change).to.be.oneOf([0, 25]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"object_id\": {{gameRewardTwoObject}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{gameCode}}/reward-rounds/{{gameRewardTwo}}/claim"
+          }
+        },
+        {
+          "name": "Check leaderboard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Leaderboard is ordered and ranked\", function () { const b = pm.response.json(); pm.response.to.have.status(200); pm.expect(b[0].nickname).to.eql(\"WholeGamePlayer\"); pm.expect(b[0].rank).to.eql(1); pm.expect(b[0].ninja_rank).to.eql(\"Kage\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/sessions/{{gameCode}}/leaderboard?limit=10"
+          }
+        },
+        {
+          "name": "Close completed game",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 closed game\", function () { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql(\"CLOSED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hostToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CLOSED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/sessions/{{gameCode}}"
+          }
+        },
+        {
+          "name": "Verify completed game in Hub results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Hub results include the completed player\", function () { const games = pm.response.json().results; pm.response.to.have.status(200); const game = games.find(function (g) { return g.session_code === pm.collectionVariables.get(\"gameCode\"); }); pm.expect(game).to.exist; pm.expect(game.players.find(function (p) { return p.nickname === \"WholeGamePlayer\"; }).completed).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Hub-Key",
+                "value": "{{hubKey}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/results?since={{gameStartedAt}}"
           }
         }
       ]
