@@ -15,4 +15,11 @@ function sortRules(columns) {
   ];
 }
 
-module.exports = { pageRules, sortRules };
+const searchRule = query('q')
+  .optional()
+  .isString().withMessage('q must be text')
+  .bail()
+  .trim()
+  .isLength({ max: 100 }).withMessage('q must be at most 100 characters long');
+
+module.exports = { pageRules, searchRule, sortRules };

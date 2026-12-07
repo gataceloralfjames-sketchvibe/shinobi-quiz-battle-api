@@ -3,14 +3,18 @@
 // The rules a validator cannot check, because the file is not JSON:
 //   only PNG or JPEG, at most 1 MB, and a file name WE choose (never the client's).
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const multer = require('multer');
 const { badRequest, AppError } = require('../errors/app-error');
 
 const TYPES = { 'image/png': '.png', 'image/jpeg': '.jpg' };
+const DESTINATION = path.join(__dirname, '..', '..', 'uploads', 'covers');
 
 const storage = multer.diskStorage({
-  destination: path.join(__dirname, '..', '..', 'uploads', 'covers'),
+  destination: (req, file, cb) => {
+    fs.mkdir(DESTINATION, { recursive: true }, (error) => cb(error, DESTINATION));
+  },
   filename: (req, file, cb) => cb(null, `set-${req.params.id}-${crypto.randomUUID()}${TYPES[file.mimetype]}`),
 });
 
