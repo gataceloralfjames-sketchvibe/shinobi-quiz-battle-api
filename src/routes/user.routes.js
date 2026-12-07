@@ -3,13 +3,13 @@ const controller = require('../controllers/user.controller');
 const requireUser = require('../middlewares/require-user');
 const validate = require('../middlewares/validate');
 const { param } = require('express-validator');
-const { roleRules } = require('../validators/auth.validator');
+const { roleRules, userListRules } = require('../validators/auth.validator');
 
 const router = Router();
 
 router.use(requireUser('ADMIN'));
 
-router.get('/', controller.list);
+router.get('/', userListRules, validate, controller.list);
 router.patch(
   '/:id/role',
   [

@@ -1,4 +1,6 @@
+const { Op } = require('sequelize');
 const { User } = require('../models');
+const { toOffset } = require('../utils/paginate');
 
 function findBySchoolId(schoolId) {
   return User.findOne({ where: { school_id: schoolId } });
@@ -13,8 +15,17 @@ function findById(userId) {
   return User.findByPk(userId);
 }
 
-function findAll() {
-  return User.findAll({ order: [['user_id', 'ASC']] });
+function findAndCountAll({ page, limit, sort, order, q }) {
+  const where = {};
+  if (q) {
+    where[Op.or] = ['school_id', 'full_name', 'email', 'role']
+      .map((field) => ({ [field]: { [Op.iLike]: `%${q}%` } }));
+  }
+  return User.findAndCountAll({
+    where,
+    order: [[sort || 'user_id', (order || 'asc').toUpperCase()]],
+    ...toOffset({ page, limit }),
+  });
 }
 
 function create(data) {
@@ -25,4 +36,4 @@ function update(user, changes) {
   return user.update(changes);
 }
 
-module.exports = { findBySchoolId, findForLogin, findById, findAll, create, update };
+module.exports = { findBySchoolId, findForLogin, findById, findAndCountAll, create, update };
