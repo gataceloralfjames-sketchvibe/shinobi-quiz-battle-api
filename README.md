@@ -69,6 +69,9 @@ Render starts the service with `npm run start:render`, which runs migrations, cr
 
 Base URL: `http://localhost:3001/api/v1`
 
+Interactive API reference: `http://localhost:3001/api/v1/docs/`
+OpenAPI 3 document: `http://localhost:3001/api/v1/openapi.json`
+
 | Method | Path | Purpose | Success |
 |---|---|---|---|
 | GET | /health | Is the API up and can it reach the database? | 200 (503 when the database is down) |
