@@ -275,7 +275,7 @@ async function checkApi() {
   const games = Array.isArray(b.results) ? b.results : [];
   games.forEach((game, i) => {
     const where = `game ${i + 1}`;
-    if (!/^[1-9][0-9]{5}$/.test(String(game.session_code))) shape.push(`${where}: session_code must be six digits`);
+    if (!/^[A-Z0-9]{6}$/i.test(String(game.session_code))) shape.push(`${where}: session_code must be six letters or numbers`);
     if (!isIso(game.ended_at)) shape.push(`${where}: ended_at must be a date and time`);
     if (!Array.isArray(game.players) || !game.players.length) shape.push(`${where}: players must be a non-empty list`);
     (game.players || []).forEach((p) => {

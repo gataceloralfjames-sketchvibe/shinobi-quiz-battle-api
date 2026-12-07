@@ -10,6 +10,8 @@
       timeLimit: { type: DataTypes.INTEGER },
       startTime: { type: DataTypes.DATE },
       endTime: { type: DataTypes.DATE },
+      currentPosition: { type: DataTypes.INTEGER, field: 'current_position' },
+      questionStartedAt: { type: DataTypes.DATE, field: 'question_started_at' },
     },
     { tableName: 'GameSession', timestamps: false }
   );

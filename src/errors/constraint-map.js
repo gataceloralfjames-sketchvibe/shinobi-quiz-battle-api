@@ -23,6 +23,11 @@
     code: 'ALREADY_JOINED',
     message: 'This account already has a seat in this game.',
   },
+  uq_answer_player_question: {
+    status: 409,
+    code: 'DUPLICATE_ANSWER',
+    message: 'You have already answered this question.',
+  },
 
   // Two games got the same join code at the same instant (a fallback; the service retries)
   uq_game_session_join_code: {

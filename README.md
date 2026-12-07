@@ -172,9 +172,20 @@ Every request that needs an account sends an `Authorization: Bearer <token>` hea
 | PATCH | `/sessions/:code` | The host of that game | Changes the status (`RUNNING` or `CLOSED`), if the change is allowed | 200 | 400, 401, 403, 404, 409 |
 | POST | `/sessions/:code/players` | Any account | Joins the game, or rejoins it | 201 (new seat), 200 (rejoin) | 400, 401, 404, 409 |
 | GET | `/sessions/:code/players` | Signed-in account | Lists paged nicknames and scores (`page`, `limit`, `sort`, `order`, `q`) | 200 `{ "data": [...], "meta": { ... } }` | 400, 401, 403, 404 |
+| GET | `/sessions/:code/question` | Host or seated player | Reads the current question and choice text, without answer keys | 200 | 401, 403, 404, 409 |
+| POST | `/sessions/:code/answers` | Signed-in account | Submits `{ "question_id": 1, "choice_id": 0 }` for the current question | 201 | 400, 401, 403, 404, 409 |
+| POST | `/sessions/:code/reward-rounds/:rewardRoundId/claim` | Seated player | Claims a server-timed Balloon, Chest, or Bomb | 200 | 400, 401, 403, 404, 409 |
+| GET | `/sessions/:code/leaderboard?limit=10` | Host or seated player | Lists Chakra scores with tie-aware ranks and Ninja Ranks | 200 | 400, 401, 403, 404 |
 
 Rules:
 - A new player can join only while the game is waiting. A returning account is let back in at any time and keeps its seat.
-- Status changes: `waiting` to `RUNNING` or `CLOSED`, `RUNNING` to `CLOSED`. A `CLOSED` game cannot change again (409).
+- Status changes: `WAITING` to `RUNNING` or `CLOSED`, `RUNNING` to `CLOSED`. A `CLOSED` game cannot change again (409).
+- Starting a game sets `current_position` to 1 and records `question_started_at`. The host can advance only to the immediate next question. A skipped/repeated position returns 409 `NOT_NEXT_QUESTION`; trying to advance after the last question returns 409 `NO_MORE_QUESTIONS`.
+- Answer choices use zero-based `choice_id` indexes. The answer endpoint checks, in order, that the game is `RUNNING` (409), the caller is seated (403), the question is current (409), the choice belongs to the question (400), and no answer already exists (409). Each player may answer a question only once per game.
+- Base Chakra for a correct answer is `floor(100 × max(0, 1 − elapsed_ms / (question.timeLimit × 1000)))`, where elapsed time starts at `question_started_at`; an incorrect answer earns 0. The answer row and the atomic Chakra increment are committed in one database transaction.
+- A correct answer opens a five-second Reward Round and returns the shuffled server-generated Balloon, Chest, and Bomb object IDs. The claim endpoint accepts only an object ID belonging to that round: a Balloon adds 10 Chakra, a Chest adds 25, and a Bomb subtracts 10. The server validates the object, round, player, and deadline; a claim after five seconds changes Chakra by 0, and a round can be claimed only once.
+- The leaderboard sorts by Chakra descending and uses competition ranks (for example `1, 2, 2, 4`). Rank 1 is Kage, 2 is Jonin, 3 is Chunin, and rank 4 or lower is Genin.
 - A nickname is 2 to 30 characters and must be unique inside one game (409 `NICKNAME_TAKEN`).
 - Deleting a question set also deletes the games and questions that belong to it.
+
+The Library Game Hub reads finished games from `GET /results` using the `X-Hub-Key` header. Optional `?since=<date-time>` still requires that key and returns only games whose `endTime` is strictly later than the supplied instant. A player is complete when they answered every question in that session's question set at least once; correctness does not affect completion.

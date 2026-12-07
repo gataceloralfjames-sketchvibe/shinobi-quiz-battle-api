@@ -3,7 +3,7 @@
 // Return one row per player per FINISHED game (a game whose status is CLOSED,
 // or whatever your design calls a game that has ended), with exactly these names:
 //
-//   session_code   the six-digit join code of the game
+//   session_code   the six-character join code of the game
 //   started_at     when the game started (may be null)
 //   ended_at       when the game ended
 //   school_id      the player's school ID, from your users table
@@ -40,7 +40,9 @@ async function findFinishedGamePlayers(since) {
       p.nickname,
       p.chakra AS score,
       (
-        COUNT(DISTINCT a."questionId") >= (
+        (SELECT COUNT(*) FROM "Question" q
+          WHERE q."questionSetId" = gs."questionSetId") > 0
+        AND COUNT(DISTINCT a."questionId") >= (
           SELECT COUNT(*)
           FROM "Question" q
           WHERE q."questionSetId" = gs."questionSetId"
@@ -53,11 +55,11 @@ async function findFinishedGamePlayers(since) {
       ON u.user_id = p.user_id
     LEFT JOIN "Answer" a
       ON a."playerId" = p."playerId"
-    WHERE gs."status" = 'CLOSED'
+    WHERE gs."status" IN ('CLOSED', 'finished')
       AND gs."endTime" IS NOT NULL
       AND (
         CAST(:since AS TIMESTAMP) IS NULL
-        OR gs."endTime" >= CAST(:since AS TIMESTAMP)
+        OR gs."endTime" > CAST(:since AS TIMESTAMP)
       )
     GROUP BY
       gs."sessionId",
@@ -70,10 +72,10 @@ async function findFinishedGamePlayers(since) {
       p.nickname,
       p.chakra
     ORDER BY
-      gs."endTime" DESC,
+      gs."endTime" ASC,
       p.chakra DESC,
       p.nickname ASC;
-  `; // <- replace this placeholder with your query
+  `;
 
   return sequelize.query(sql, {
     type: QueryTypes.SELECT,

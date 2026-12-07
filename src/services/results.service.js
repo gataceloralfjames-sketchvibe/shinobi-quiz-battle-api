@@ -2,7 +2,7 @@
 // You do NOT need to change this file. Your work is in results.repository.js.
 const resultsRepository = require('../repositories/results.repository');
 
-// Ranks completed players by score. Equal scores share a rank: 1, 1, 3 ...
+// Ranks completed players by score. Equal scores share competition ranks: 1, 2, 2, 4.
 function rankPlayers(players) {
   const sorted = [...players].sort((a, b) => b.score - a.score || a.nickname.localeCompare(b.nickname));
   let rank = 0;
