@@ -1,13 +1,29 @@
-const { QuestionSet } = require('../models');
+const { Op } = require('sequelize');
+const { GameSession, Question, QuestionSet } = require('../models');
+const { toOffset } = require('../utils/paginate');
 
-function findAll() {
-  return QuestionSet.findAll({ order: [['questionSetId', 'ASC']] });
+function findAndCountAllByHost(hostId, { page, limit, sort, order, q }) {
+  const where = { hostId };
+  if (q) {
+    where[Op.or] = [
+      { title: { [Op.iLike]: `%${q}%` } },
+      { subject: { [Op.iLike]: `%${q}%` } },
+    ];
+  }
+  return QuestionSet.findAndCountAll({
+    where,
+    order: [[sort || 'questionSetId', (order || 'asc').toUpperCase()]],
+    ...toOffset({ page, limit }),
+  });
 }
-function findAllByHost(hostId) {
-  return QuestionSet.findAll({ where: { hostId }, order: [['questionSetId', 'ASC']] });
-}
-function findById(id) {
-  return QuestionSet.findByPk(id);
+
+function findById(id, { includeQuestions = false } = {}) {
+  const options = {};
+  if (includeQuestions) {
+    options.include = [{ model: Question, as: 'questions' }];
+    options.order = [[{ model: Question, as: 'questions' }, 'position', 'ASC']];
+  }
+  return QuestionSet.findByPk(id, options);
 }
 function create(data) {
   return QuestionSet.create(data);
@@ -19,4 +35,15 @@ function remove(questionSet) {
   return questionSet.destroy();
 }
 
-module.exports = { findAll, findAllByHost, findById, create, update, remove };
+function findGameUsingSet(questionSetId) {
+  return GameSession.findOne({ attributes: ['sessionId'], where: { questionSetId } });
+}
+
+module.exports = {
+  create,
+  findAndCountAllByHost,
+  findById,
+  findGameUsingSet,
+  remove,
+  update,
+};
