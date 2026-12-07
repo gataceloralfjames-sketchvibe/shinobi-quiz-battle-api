@@ -18,10 +18,24 @@ test('an unknown address answers 404 in the error format', async () => {
 });
 
 test('GET /results needs the Hub key', async () => {
-  expect((await request(app).get('/api/v1/results')).status).toBe(401);
+  const unauthorized = await request(app).get('/api/v1/results');
+  expect(unauthorized.status).toBe(401);
+  expect(unauthorized.body.error.code).toBe('HUB_KEY_REQUIRED');
   const res = await request(app).get('/api/v1/results').set('X-Hub-Key', process.env.HUB_API_KEY);
   expect(res.status).toBe(200);
   expect(res.body.results[0].podium.length).toBeGreaterThanOrEqual(3);
+});
+
+test('GET /results validates since dates and accepts a valid future date', async () => {
+  const invalid = await request(app).get('/api/v1/results?since=not-a-date')
+    .set('X-Hub-Key', process.env.HUB_API_KEY);
+  expect(invalid.status).toBe(400);
+  expect(invalid.body.error.code).toBe('INVALID_SINCE');
+
+  const future = await request(app).get('/api/v1/results?since=2099-01-01T00:00:00Z')
+    .set('X-Hub-Key', process.env.HUB_API_KEY);
+  expect(future.status).toBe(200);
+  expect(future.body.results).toEqual([]);
 });
 
 describe('CORS', () => {

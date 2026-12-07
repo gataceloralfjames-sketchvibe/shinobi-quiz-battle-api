@@ -35,8 +35,8 @@ const fail = (c, l, d) => record(c, l, 'fail', d);
 const warn = (c, l, d) => record(c, l, 'warn', d);
 const skip = (c, l, d) => record(c, l, 'skip', d);
 
-function run(command) {
-  const out = spawnSync(command, { cwd: ROOT, shell: true, encoding: 'utf8', env: process.env });
+function run(command, env = process.env) {
+  const out = spawnSync(command, { cwd: ROOT, shell: true, encoding: 'utf8', env });
   return { ok: out.status === 0, text: `${out.stdout || ''}${out.stderr || ''}`.trim() };
 }
 function lastLines(text, n = 3) {
@@ -467,14 +467,15 @@ function checkTests() {
     fail('K', 'npm test runs your Jest tests and every test passes', 'install jest and supertest as devDependencies and set "test" in package.json');
     return;
   }
-  const reset = run('node scripts/db-wipe.js && npx sequelize-cli db:migrate && npx sequelize-cli db:seed:all');
+  const testEnv = { ...process.env, NODE_ENV: 'test' };
+  const reset = run('node scripts/db-wipe.js && npx sequelize-cli db:migrate && npx sequelize-cli db:seed:all', testEnv);
   if (!reset.ok) {
     fail('K', 'npm test runs your Jest tests and every test passes', `db:reset failed: ${lastLines(reset.text)}`);
     return;
   }
   const dir = path.join(ROOT, '.check-jest');
   fs.rmSync(dir, { recursive: true, force: true });
-  const out = run(`npx jest --ci --runInBand --json --outputFile="${path.join(dir, 'result.json')}" --coverage --coverageReporters=json-summary --coverageDirectory="${dir}"`);
+  const out = run(`npx jest --ci --runInBand --json --outputFile="${path.join(dir, 'result.json')}" --coverage --coverageReporters=json-summary --coverageDirectory="${dir}"`, testEnv);
   let result = null;
   let coverage = null;
   try { result = JSON.parse(fs.readFileSync(path.join(dir, 'result.json'), 'utf8')); } catch { /* jest did not finish */ }
@@ -485,7 +486,18 @@ function checkTests() {
     return;
   }
   if (result.success && result.numFailedTests === 0) pass('K', 'npm test runs your Jest tests and every test passes', `${result.numPassedTests} tests in ${result.numTotalTestSuites} files`);
-  else fail('K', 'npm test runs your Jest tests and every test passes', `${result.numFailedTests} failed, ${result.numPassedTests} passed`);
+  else {
+    const failures = result.testResults.flatMap((test) =>
+      test.assertionResults
+        .filter((assertion) => assertion.status === 'failed')
+        .map((assertion) => {
+          const message = (assertion.failureMessages[0] || '').split('\n')[0];
+          return `${path.relative(ROOT, test.name)}: ${assertion.fullName}${message ? ` (${message})` : ''}`;
+        }),
+    );
+    const detail = `${result.numFailedTests} failed, ${result.numPassedTests} passed`;
+    fail('K', 'npm test runs your Jest tests and every test passes', failures.length ? `${detail}; ${failures.join('; ')}` : detail);
+  }
 
   if (result.numTotalTests >= 15) pass('K', 'At least 15 tests', `${result.numTotalTests}`);
   else fail('K', 'At least 15 tests', `${result.numTotalTests} so far`);
