@@ -1,5 +1,6 @@
  const { matchedData } = require('express-validator');
 const sessionService = require('../services/session.service');
+ const { envelope } = require('../utils/paginate');
 
 // What a client is allowed to see of a session.
 function sessionToJson(session) {
@@ -61,8 +62,9 @@ async function join(req, res) {
 
 async function listPlayers(req, res) {
   const { code } = matchedData(req, { locations: ['params'] });
-  const players = await sessionService.listPlayers(code, req.user);
-  res.status(200).json(players.map(playerToJson));
+  const filters = matchedData(req, { locations: ['query'] });
+  const result = await sessionService.listPlayers(code, req.user, filters);
+  res.status(200).json(envelope(result.rows.map(playerToJson), result.count, filters));
 }
 
 module.exports = { create, get, changeStatus, join, listPlayers };

@@ -12,6 +12,6 @@ router.patch('/:code', requireUser('HOST'), rules.statusRules, validate, control
 
 // Players are a part of a session, so their URLs sit under it.
 router.post('/:code/players', requireUser('PLAYER'), rules.joinRules, validate, controller.join);
-router.get('/:code/players', requireUser(), rules.codeRules, validate, controller.listPlayers);
+router.get('/:code/players', requireUser(), rules.playerListRules, validate, controller.listPlayers);
 
 module.exports = router;
