@@ -96,15 +96,18 @@ Sign in at `/auth/login` and send `Authorization: Bearer <token>` on account-pro
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
 | POST | `/question-sets` | `{ "title": "...", "subject": "..." }` | 201 and the new set | 400, 401, 403 |
-| GET | `/question-sets` | none | 200 and an array of the caller's sets | 401, 403 |
-| GET | `/question-sets/:id` | none | 200 and one set | 400, 401, 403, 404 |
-| PATCH | `/question-sets/:id` | `{ "title": "..." }` and/or `{ "subject": "..." }` | 200 and the changed set | 400, 401, 403, 404 |
-| DELETE | `/question-sets/:id` | none | 204 and an empty body | 400, 401, 403, 404 |
+| GET | `/question-sets` | none; optional `page`, `limit`, `sort`, `order`, `q` | 200 `{ "data": [...], "meta": { ... } }` | 400, 401, 403 |
+| GET | `/question-sets/:id` | none; optional `?include=questions` | 200 and one set | 400, 401, 403, 404 |
+| PATCH | `/question-sets/:id` | `{ "title": "..." }` and/or `{ "subject": "..." }` | 200 and the changed set | 400, 401, 403, 404, 409 |
+| DELETE | `/question-sets/:id` | none | 204 and an empty body | 400, 401, 403, 404, 409 |
+| GET/POST | `/question-sets/:id/questions` | list filters / question text and choices | 200 paged list / 201 question | 400, 401, 403, 404, 409 |
+| PATCH/DELETE | `/question-sets/:id/questions/:questionId` | question changes / none | 200 changed question / 204 | 400, 401, 403, 404, 409 |
+| PUT | `/question-sets/:id/cover` | multipart form field `cover` | 200 and the set with its `coverUrl` | 400, 401, 403, 404, 409, 413 |
 
 A question set looks like this:
 
 ```json
-{ "id": 1, "title": "Shinobi Basics", "subject": "General Knowledge", "hostId": 1 }
+{ "id": 1, "title": "Shinobi Basics", "subject": "General Knowledge", "hostId": 1, "coverUrl": null }
 ```
 
 Rules:
@@ -112,6 +115,23 @@ Rules:
 - `subject` is required, 1 to 100 characters.
 - The owner (`hostId`) is always the caller. A client cannot choose it.
 - Only the owner can read, change or delete a set.
+- List pagination defaults to page 1 and 10 rows; `limit` is capped at 50. Sort columns are allow-listed, and `q` searches title and subject.
+- Questions are stored with their choices; exactly one choice must have `isCorrect: true`. Their positions are assigned by the server.
+- Once any game uses a set, its metadata, questions, and cover cannot be changed or deleted (409 `QUESTION_SET_FROZEN`).
+- Covers accept one PNG or JPEG up to 1 MB. The server chooses the stored file name; the public URL is returned as `coverUrl`.
+
+Create a question with:
+
+```json
+{
+  "text": "Which village is Naruto from?",
+  "choices": [
+    { "text": "Hidden Leaf", "isCorrect": true },
+    { "text": "Hidden Sand", "isCorrect": false }
+  ],
+  "timeLimit": 20
+}
+```
 
  
 ### Demo accounts
@@ -133,7 +153,7 @@ These local demo accounts all use the password `Ninja-Quiz-2026!`. The demo pass
 | POST | `/auth/register` | Register a PLAYER account | 201 `{ "user": { ... } }` |
 | POST | `/auth/login` | Exchange a school ID and password for a Bearer token | 200 `{ "token", "token_type", "expires_in", "user" }` |
 | GET | `/auth/me` | Read the account associated with the Bearer token | 200 `{ "user": { ... } }` |
-| GET | `/users` | List accounts (ADMIN only) | 200 `{ "users": [...] }` |
+| GET | `/users` | List accounts (ADMIN only; supports `page`, `limit`, `sort`, `order`, `q`) | 200 `{ "data": [...], "meta": { ... } }` |
 | PATCH | `/users/:id/role` | Change an account role (ADMIN only) | 200 `{ "user": { ... } }` |
 
 Registration accepts roles only from the server: a submitted `role` field is ignored and every new account is a `PLAYER`. The login response and account JSON never include password hashes. An admin cannot change their own role (409).
@@ -151,7 +171,7 @@ Every request that needs an account sends an `Authorization: Bearer <token>` hea
 | GET | `/sessions/:code` | Anyone | Reads one game by its join code | 200 | 400, 404 |
 | PATCH | `/sessions/:code` | The host of that game | Changes the status (`RUNNING` or `CLOSED`), if the change is allowed | 200 | 400, 401, 403, 404, 409 |
 | POST | `/sessions/:code/players` | Any account | Joins the game, or rejoins it | 201 (new seat), 200 (rejoin) | 400, 401, 404, 409 |
-| GET | `/sessions/:code/players` | Anyone | Lists the nicknames and scores of a game | 200 | 400, 404 |
+| GET | `/sessions/:code/players` | Signed-in account | Lists paged nicknames and scores (`page`, `limit`, `sort`, `order`, `q`) | 200 `{ "data": [...], "meta": { ... } }` | 400, 401, 403, 404 |
 
 Rules:
 - A new player can join only while the game is waiting. A returning account is let back in at any time and keeps its seat.
