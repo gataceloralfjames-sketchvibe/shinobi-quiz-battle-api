@@ -95,9 +95,9 @@ async function join(code, data, user) {
 }
 
 // Rule: only the host or a joined player can see the player list.
-async function listPlayers(code, user) {
+async function listPlayers(code, user, filters) {
   const session = await get(code, user);
-  return sessionRepository.listPlayers(session.sessionId);
+  return sessionRepository.listPlayers(session.sessionId, filters);
 }
 
 // Rule: only the host changes the status, and only to an allowed next status.

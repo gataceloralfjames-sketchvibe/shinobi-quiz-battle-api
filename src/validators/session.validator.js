@@ -1,4 +1,5 @@
  const { body, param } = require('express-validator');
+ const { pageRules, searchRule, sortRules } = require('./list.validator');
 
 // The join code is in the URL, not the id: six letters or numbers, made uppercase.
 const codeParam = () => param('code')
@@ -42,6 +43,12 @@ const createRules = [questionSetId(), timeLimit()];
 
 // For routes that only need the code (GET /:code, GET /:code/players).
 const codeRules = [codeParam()];
+const playerListRules = [
+  codeParam(),
+  ...pageRules,
+  ...sortRules(['playerId', 'nickname', 'chakra']),
+  searchRule,
+];
 
 // PATCH /:code
 const statusRules = [codeParam(), status()];
@@ -49,4 +56,4 @@ const statusRules = [codeParam(), status()];
 // POST /:code/players. The code comes from the URL; the user comes from the login token.
 const joinRules = [codeParam(), nickname(), avatar()];
 
-module.exports = { codeRules, createRules, statusRules, joinRules };
+module.exports = { codeRules, createRules, statusRules, joinRules, playerListRules };

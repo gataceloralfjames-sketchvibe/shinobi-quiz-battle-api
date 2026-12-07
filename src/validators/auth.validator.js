@@ -1,4 +1,5 @@
 const { body } = require('express-validator');
+const { pageRules, searchRule, sortRules } = require('./list.validator');
 
 const schoolIdText = () => body('school_id')
   .exists().withMessage('school_id is required')
@@ -56,4 +57,10 @@ const roleRules = body('role')
   .bail()
   .isIn(['PLAYER', 'HOST', 'ADMIN']).withMessage('role must be PLAYER, HOST or ADMIN');
 
-module.exports = { loginRules, registerRules, roleRules };
+const userListRules = [
+  ...pageRules,
+  ...sortRules(['user_id', 'school_id', 'full_name', 'email', 'role']),
+  searchRule,
+];
+
+module.exports = { loginRules, registerRules, roleRules, userListRules };

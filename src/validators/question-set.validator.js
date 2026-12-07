@@ -1,4 +1,11 @@
-const { body, param } = require('express-validator');
+const { body, param, query } = require('express-validator');
+const { pageRules, searchRule, sortRules } = require('./list.validator');
+
+const listRules = [
+  ...pageRules,
+  ...sortRules(['questionSetId', 'title', 'subject']),
+  searchRule,
+];
 
 const idParam = param('id')
   .isInt({ min: 1 }).withMessage('id must be a positive whole number')
@@ -36,4 +43,8 @@ const updateRules = [
   }),
 ];
 
-module.exports = { idParam, createRules, updateRules };
+const includeRules = query('include')
+  .optional()
+  .isIn(['questions']).withMessage('include must be questions');
+
+module.exports = { idParam, listRules, includeRules, createRules, updateRules };

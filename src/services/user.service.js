@@ -1,8 +1,8 @@
 const userRepository = require('../repositories/user.repository');
 const { notFound, conflict } = require('../errors/app-error');
 
-async function list() {
-  return userRepository.findAll();
+function list(filters) {
+  return userRepository.findAndCountAll(filters);
 }
 
 async function changeRole(userId, role, actor) {

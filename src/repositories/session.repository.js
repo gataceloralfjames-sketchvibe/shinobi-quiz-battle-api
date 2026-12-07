@@ -1,4 +1,6 @@
 const { GameSession, Player } = require('../models');
+const { Op } = require('sequelize');
+const { toOffset } = require('../utils/paginate');
 
 // ---------- Session ----------
 async function createSession({ hostId, questionSetId, joinCode, timeLimit }) {
@@ -45,10 +47,13 @@ async function findPlayer(sessionId, userId) {
   return Player.findOne({ where: { sessionId, user_id: userId } });
 }
 
-async function listPlayers(sessionId) {
-  return Player.findAll({
-    where: { sessionId },
-    order: [['playerId', 'ASC']],
+async function listPlayers(sessionId, { page, limit, sort, order, q }) {
+  const where = { sessionId };
+  if (q) where.nickname = { [Op.iLike]: `%${q}%` };
+  return Player.findAndCountAll({
+    where,
+    order: [[sort || 'playerId', (order || 'asc').toUpperCase()]],
+    ...toOffset({ page, limit }),
   });
 }
 
