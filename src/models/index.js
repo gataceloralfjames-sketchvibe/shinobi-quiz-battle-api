@@ -4,12 +4,15 @@ const { Sequelize, DataTypes } = require('sequelize');
 const env = require('../config/env');
 const dbConfig = require('../config/database')[env.nodeEnv];
 
-const sequelize = new Sequelize(
-  dbConfig.database,
-  dbConfig.username,
-  dbConfig.password,
-  dbConfig
-);
+const { use_env_variable: urlVariable, ...sequelizeOptions } = dbConfig;
+const sequelize = urlVariable
+  ? new Sequelize(process.env[urlVariable], sequelizeOptions)
+  : new Sequelize(
+    sequelizeOptions.database,
+    sequelizeOptions.username,
+    sequelizeOptions.password,
+    sequelizeOptions
+  );
 
 const User = require('./user')(sequelize, DataTypes);
 const QuestionSet = require('./question-set')(sequelize, DataTypes);
