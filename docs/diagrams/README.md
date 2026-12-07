@@ -1,5 +1,12 @@
-Put the six diagrams of YOUR build here, as PNG, JPG or SVG, with exactly these names:
+# Shinobi Quiz Battle diagrams
 
-use-case.png  class.png  sequence.png  activity.png  erd.png  architecture.png
+These PNG diagrams reflect the current Express API, Sequelize models, migrations, and route flows.
 
-Draw them as built: what your migrations and code really do, updated from your group's Week 3 to 7 design.
+| File | What it shows |
+|---|---|
+| [use-case.png](use-case.png) | Players, hosts, admins, and the Library Game Hub using the API |
+| [class.png](class.png) | Main domain entities, identifying fields, and associations |
+| [sequence.png](sequence.png) | Authenticated answer submission, score transaction, and reward response |
+| [activity.png](activity.png) | Host and player path through a game from waiting to closed |
+| [erd.png](erd.png) | The eight PostgreSQL tables, foreign keys, and important uniqueness rules |
+| [architecture.png](architecture.png) | HTTP middleware, layered application code, database, and cover storage |

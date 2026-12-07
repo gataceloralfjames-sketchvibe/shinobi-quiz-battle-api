@@ -8,7 +8,7 @@ const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../src/models');
 
 const OUT = path.join(__dirname, '..', 'docs', 'data-dictionary.md');
-const q = (sql) => sequelize.query(sql, { type: QueryTypes.SELECT });
+const q = (sql, replacements = {}) => sequelize.query(sql, { type: QueryTypes.SELECT, replacements });
 
 // "| table.column | ... | description |" lines of the old file, by table.column.
 function oldDescriptions() {
@@ -31,15 +31,23 @@ async function main() {
   const lines = ['# Data dictionary', '', `Generated from the database by \`npm run docs:dictionary\` on ${new Date().toISOString().slice(0, 10)}, then described by hand.`, ''];
   for (const table of tables) {
     const cols = await q(`SELECT column_name, data_type, character_maximum_length AS len, is_nullable, column_default
-      FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '${table}' ORDER BY ordinal_position`);
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = :table_name
+      ORDER BY ordinal_position`, { table_name: table });
     const cons = await q(`SELECT c.conname, c.contype, pg_get_constraintdef(c.oid) AS def, a.attname AS col
       FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
-      WHERE c.conrelid = '${table}'::regclass`);
+      WHERE c.conrelid = quote_ident(:table_name)::regclass`, { table_name: table });
     lines.push(`### \`${table}\``, '', '| Column | Type | Null | Default | Keys and rules | Description |', '|---|---|---|---|---|---|');
     for (const col of cols) {
       const type = col.len ? `${col.data_type}(${col.len})` : col.data_type;
       const rules = cons.filter((c) => c.col === col.column_name)
-        .map((c) => ({ p: 'PK', f: `FK ${c.def.replace(/^FOREIGN KEY \(\w+\) /, '')}`, u: `UNIQUE (${c.conname})`, c: `CHECK (${c.conname})` }[c.contype]))
+        .map((c) => ({
+          p: c.def,
+          f: `${c.def} (${c.conname})`,
+          u: `${c.def} (${c.conname})`,
+          c: `${c.def} (${c.conname})`,
+        }[c.contype]))
+        .filter(Boolean)
         .join('; ');
       const description = keep[`${table}.${col.column_name}`] || '[Your description]';
       let def = col.column_default || '';

@@ -65,6 +65,19 @@ Run `npm test` for unit and HTTP tests, or `npm run test:coverage` to produce li
 
 The test suite follows a test pyramid: keep most rules in fast unit tests, use HTTP tests for module behavior across middleware/controllers/services/repositories, and reserve full Postman runs for a small number of end-to-end flows.
 
+## Project portfolio
+
+- [Technical specification](docs/technical-spec.md)
+- [Data dictionary](docs/data-dictionary.md)
+- [Generated API reference](docs/api-reference.md)
+- [User guide](docs/user-guide.md)
+- [SE2 frontend handoff](docs/se2-handoff.md)
+- [Development journey](docs/development-journey.md)
+- [Diagrams](docs/diagrams/)
+- [Changelog](CHANGELOG.md)
+
+Regenerate the database-backed dictionary after migrations with `npm run docs:dictionary`; its hand-written column descriptions are preserved. Regenerate the API reference from `src/docs/openapi.yaml` with `npm run docs:api`.
+
 ## Deploying to Render
 
 1. Push the repository to GitHub, then in Render choose **New > Blueprint** and select this repository. Render reads `render.yaml`.
@@ -195,10 +208,10 @@ Every request that needs an account sends an `Authorization: Bearer <token>` hea
 | Method | Path | Who may call it | What it does | Success | Errors |
 |---|---|---|---|---|---|
 | POST | `/sessions` | A host | Starts a game from one of the host's question sets | 201 | 400, 401, 403, 404 |
-| GET | `/sessions/:code` | Anyone | Reads one game by its join code | 200 | 400, 404 |
+| GET | `/sessions/:code` | Host or seated player | Reads one game by its join code | 200 | 400, 401, 403, 404 |
 | PATCH | `/sessions/:code` | The host of that game | Changes the status (`RUNNING` or `CLOSED`), if the change is allowed | 200 | 400, 401, 403, 404, 409 |
-| POST | `/sessions/:code/players` | Any account | Joins the game, or rejoins it | 201 (new seat), 200 (rejoin) | 400, 401, 404, 409 |
-| GET | `/sessions/:code/players` | Signed-in account | Lists paged nicknames and scores (`page`, `limit`, `sort`, `order`, `q`) | 200 `{ "data": [...], "meta": { ... } }` | 400, 401, 403, 404 |
+| POST | `/sessions/:code/players` | PLAYER account | Joins the game, or rejoins it | 201 (new seat), 200 (rejoin) | 400, 401, 403, 404, 409 |
+| GET | `/sessions/:code/players` | Host or seated player | Lists paged nicknames and scores (`page`, `limit`, `sort`, `order`, `q`) | 200 `{ "data": [...], "meta": { ... } }` | 400, 401, 403, 404 |
 | GET | `/sessions/:code/question` | Host or seated player | Reads the current question and choice text, without answer keys | 200 | 401, 403, 404, 409 |
 | POST | `/sessions/:code/answers` | Signed-in account | Submits `{ "question_id": 1, "choice_id": 0 }` for the current question | 201 | 400, 401, 403, 404, 409 |
 | POST | `/sessions/:code/reward-rounds/:rewardRoundId/claim` | Seated player | Claims a server-timed Balloon, Chest, or Bomb | 200 | 400, 401, 403, 404, 409 |
