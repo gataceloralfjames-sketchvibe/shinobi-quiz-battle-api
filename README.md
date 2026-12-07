@@ -1,5 +1,11 @@
 # shinobi-quiz-battle API
 
+[![CS 313 check](https://github.com/gataceloralfjames-sketchvibe/shinobi-quiz-battle-api/actions/workflows/check.yml/badge.svg)](https://github.com/gataceloralfjames-sketchvibe/shinobi-quiz-battle-api/actions/workflows/check.yml)
+
+Live API: https://shinobi-quiz-battle-api-gataceloralfjames.onrender.com
+
+[Swagger UI](https://shinobi-quiz-battle-api-gataceloralfjames.onrender.com/api/v1/docs/)
+
 Backend API for **shinobi-quiz-battle**, a tournament game for the SorSU Bulan Campus library.
 CS 313 Software Engineering 1, A.Y. 2026-2027.
 
@@ -59,11 +65,14 @@ Run `npm test` for unit and HTTP tests, or `npm run test:coverage` to produce li
 
 The test suite follows a test pyramid: keep most rules in fast unit tests, use HTTP tests for module behavior across middleware/controllers/services/repositories, and reserve full Postman runs for a small number of end-to-end flows.
 
-## Render deployment
+## Deploying to Render
 
-The Render Blueprint uses `DATABASE_URL`; the five `DB_*` connection fields are not needed when that URL is present. If the PostgreSQL provider requires TLS, set `DB_SSL=true`. Set `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` in the Render dashboard when prompted; these values are not stored in `render.yaml`.
+1. Push the repository to GitHub, then in Render choose **New > Blueprint** and select this repository. Render reads `render.yaml`.
+2. Provide `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` when prompted. Keep these values in Render; they are not stored in `render.yaml`.
+3. Deploy the Blueprint. It installs dependencies, runs database migrations, creates the initial admin when its credentials are configured, and starts the API.
+4. Verify the deployment at `https://shinobi-quiz-battle-api-gataceloralfjames.onrender.com/api/v1/health` and open the [Swagger UI](https://shinobi-quiz-battle-api-gataceloralfjames.onrender.com/api/v1/docs/).
 
-Render starts the service with `npm run start:render`, which runs migrations, creates the initial ADMIN only when its credentials are configured, and then starts the API. It does not run seeders, so demo accounts and passwords are never installed on the server.
+The Blueprint uses `DATABASE_URL`; the five `DB_*` connection fields are not needed when that URL is present. If the PostgreSQL provider requires TLS, set `DB_SSL=true`. Render starts the service with `npm run start:render`. It does not run seeders, so demo accounts and passwords are never installed on the server. On the free plan, the web service may sleep after inactivity and the PostgreSQL database expires after 30 days.
 
 ## Endpoints (Hub Contract v1.2)
 
