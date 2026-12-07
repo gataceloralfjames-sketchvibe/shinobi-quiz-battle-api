@@ -2,7 +2,7 @@ $kind: http-request
 url: " {{baseUrl}}/sessions/{{code}}/players"
 method: POST
 headers:
-  X-Demo-User: "{{player2}}"
+  Authorization: "Bearer {{player2Token}}"
   Content-Type: application/json
 body:
   type: json

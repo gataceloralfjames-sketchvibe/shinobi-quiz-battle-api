@@ -2,8 +2,8 @@ $kind: http-request
 url: " {{baseUrl}}/question-sets"
 method: GET
 headers:
-  - key: X-Demo-User
-    value: "{{host}}"
+  - key: Authorization
+    value: "Bearer {{hostToken}}"
     disabled: true
 scripts:
   - type: afterResponse

@@ -46,7 +46,7 @@ const codeRules = [codeParam()];
 // PATCH /:code
 const statusRules = [codeParam(), status()];
 
-// POST /:code/players. The code comes from the URL; the user comes from the X-Demo-User header.
+// POST /:code/players. The code comes from the URL; the user comes from the login token.
 const joinRules = [codeParam(), nickname(), avatar()];
 
 module.exports = { codeRules, createRules, statusRules, joinRules };

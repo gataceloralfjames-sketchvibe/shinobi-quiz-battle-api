@@ -47,6 +47,8 @@ npm run dev
 | DB_USER | postgres | Database user |
 | DB_PASSWORD | (your own) | Database password. Never commit this. |
 | HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
+| JWT_SECRET | (64 random characters) | Signs login tokens. Keep this secret and never commit it. |
+| JWT_EXPIRES_IN | 1h | Login-token lifetime. |
 
 ## Endpoints (Hub Contract v1.2)
 
@@ -89,7 +91,7 @@ A player is considered to have completed a game when they have answered all the 
 
 Base URL: `http://localhost:3001/api/v1`
 
-Every request needs the `X-Demo-User` header with the `school_id` of the caller. This is a Week 11 stand-in for login. Only accounts with the role `host` may use these endpoints.
+Sign in at `/auth/login` and send `Authorization: Bearer <token>` on account-protected requests. Only accounts with the role `HOST` may use these endpoints.
 
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
@@ -112,21 +114,36 @@ Rules:
 - Only the owner can read, change or delete a set.
 
  
-### Test accounts
+### Demo accounts
 
-| Name | `X-Demo-User` | Role |
+These local demo accounts all use the password `Ninja-Quiz-2026!`. The demo password seeder only fills accounts whose `password_hash` is null.
+
+| Name | School ID | Role |
 |---|---|---|
-| Kakashi Hatake | `24179712` | host (owns the seeded set "Shinobi Basics") |
-| Tsunade Senju | `24179333` | host |
-| Hinata Hyuga | `24179723` | player |
-| Naruto Uzumaki | `24179795` | player |
+| Kakashi Hatake | `24179712` | HOST (owns the seeded set "Shinobi Basics") |
+| Tsunade Senju | `24179333` | HOST |
+| Hinata Hyuga | `24179723` | PLAYER |
+| Naruto Uzumaki | `24179795` | PLAYER |
+| Demo Administrator | `2099-9900` | ADMIN (local demo/testing only) |
+
+## Accounts and administration
+
+| Method | Path | Purpose | Success |
+|---|---|---|---|
+| POST | `/auth/register` | Register a PLAYER account | 201 `{ "user": { ... } }` |
+| POST | `/auth/login` | Exchange a school ID and password for a Bearer token | 200 `{ "token", "token_type", "expires_in", "user" }` |
+| GET | `/auth/me` | Read the account associated with the Bearer token | 200 `{ "user": { ... } }` |
+| GET | `/users` | List accounts (ADMIN only) | 200 `{ "users": [...] }` |
+| PATCH | `/users/:id/role` | Change an account role (ADMIN only) | 200 `{ "user": { ... } }` |
+
+Registration accepts roles only from the server: a submitted `role` field is ignored and every new account is a `PLAYER`. The login response and account JSON never include password hashes. An admin cannot change their own role (409).
 
 
 ## Sessions and Players API (Module 2)
 
 Base URL: `http://localhost:3001/api/v1`
 
-Every request that needs an account sends the `X-Demo-User` header, like Module 1. The join code is six characters, made by the server. A played game is never deleted: it becomes `CLOSED`.
+Every request that needs an account sends an `Authorization: Bearer <token>` header, like Module 1. The join code is six characters, made by the server. A played game is never deleted: it becomes `CLOSED`.
 
 | Method | Path | Who may call it | What it does | Success | Errors |
 |---|---|---|---|---|---|

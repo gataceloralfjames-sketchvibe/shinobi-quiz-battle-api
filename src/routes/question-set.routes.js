@@ -6,7 +6,7 @@ const requireUser = require('../middlewares/require-user');
 
 const router = Router();
 
-router.use(requireUser('host'));
+router.use(requireUser('HOST'));
 
 router.get('/', controller.list);
 router.post('/', rules.createRules, validate, controller.create);

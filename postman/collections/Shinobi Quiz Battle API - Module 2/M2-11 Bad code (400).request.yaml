@@ -2,7 +2,7 @@ $kind: http-request
 url: "{{baseUrl}}/sessions/12345"
 method: GET
 headers:
-  X-Demo-User: "{{host}}"
+  Authorization: "Bearer {{hostToken}}"
 scripts:
   - type: afterResponse
     code: |-

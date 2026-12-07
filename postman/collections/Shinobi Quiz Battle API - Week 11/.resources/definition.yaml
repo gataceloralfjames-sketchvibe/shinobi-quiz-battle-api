@@ -1,8 +1,9 @@
 $kind: collection
 variables:
   baseUrl: ""
-  host: ""
-  otherHost: ""
-  player: ""
+  hostToken: ""
+  otherHostToken: ""
+  playerToken: ""
+  player2Token: ""
   setId: ""
   code: ""
