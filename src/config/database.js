@@ -45,7 +45,7 @@ function settings(databaseName, urlVariable) {
 module.exports = {
   development: settings(env.db.name, hasDatabaseUrl ? 'DATABASE_URL' : null),
   test: settings(
-    hasDatabaseUrl ? null : `${env.db.name}_test`,
+    env.db.name,
     hasDatabaseUrl ? 'DATABASE_URL_TEST' : null,
   ),
   production: settings(env.db.name, hasDatabaseUrl ? 'DATABASE_URL' : null),

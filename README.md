@@ -53,9 +53,9 @@ npm run dev
 | JWT_EXPIRES_IN | 1h | Login-token lifetime. |
 | CORS_ORIGINS | http://localhost:5173 | Comma-separated list of exact browser origins allowed by CORS. Requests without an Origin header are still accepted. |
 
-## Tests
+## How to run the tests
 
-Run `npm test` for unit and HTTP tests, or `npm run test:coverage` to produce line coverage in the terminal and `coverage/`. The Jest global setup creates and rebuilds the isolated `<DB_NAME>_test` database before each run; it uses the `_test` database derived from `DATABASE_URL` when that setting is used. It never uses the development database. The HTTP tests run through Express with Supertest and verify that configured CORS origins are allowed while unlisted origins receive no CORS permission.
+Run `npm test` for unit and HTTP tests, or `npm run test:coverage` to produce line coverage in the terminal and `coverage/`. Jest runs in-band and collects coverage from `src/**/*.js`, excluding `src/server.js`. The global setup creates and rebuilds the isolated `<DB_NAME>_test` database before each run; it uses the `_test` database derived from `DATABASE_URL` when that setting is used. It never uses the development database. The HTTP tests run through Express with Supertest and verify that configured CORS origins are allowed while unlisted origins receive no CORS permission.
 
 The test suite follows a test pyramid: keep most rules in fast unit tests, use HTTP tests for module behavior across middleware/controllers/services/repositories, and reserve full Postman runs for a small number of end-to-end flows.
 
